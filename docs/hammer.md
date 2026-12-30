@@ -1,5 +1,7 @@
 # 用 L4D2 Authoring Tools 重编《西电 · 失联》四章战役
 
+> 旧四章工程存档。当前仓库不包含下文所需的 VMF 和 `src/build.py`。七章版请用 [Python 构建流程](../README.md#本地构建)，无需运行旧版 Hammer 脚本。
+
 [hammer_build.ps1](../tools/hammer_build.ps1) 依次编译四张 VMF，更新各章的导航文件副本，再打成一个合作战役 VPK。原测试包和源码保留。制作环境检测到了游戏，缺少官方编译工具，尚未用 Valve 工具实编。
 
 **体育馆的外观会有差异。** 快速构建时由 [quickbsp.py](../src/quickbsp.py) 额外绘制体育馆的圆弧外墙。VMF 里的分段墙体仅近似表示碰撞轮廓。用官方工具重编时会显示这些分段。要在 Hammer 中重现圆弧，需要另外制作弧面细节并核对门洞与碰撞。
@@ -16,7 +18,7 @@
 ## 先检查本机
 
 1. 在 Windows 上通过 Steam 安装《Left 4 Dead 2》和工具库里的 **Left 4 Dead 2 Authoring Tools**。工具与附加包目录的用法可参照 [Steam 社区的制图指南](https://steamcommunity.com/sharedfiles/filedetails/?id=130029626)。
-2. 检查上表四个源文件及 `build/addon/`。清理缓存后，先按 README 执行 `src/build.py` 重建工作目录。这个目录包含 `addoninfo.txt`、`missions/xd_signal.txt`、`materials/xdu/`、四章的 `scripts/vscripts/relay_*.nut` 和 `maps/` 下的四对同名 BSP、NAV。缺少这些文件时可先按项目说明运行原构建流程。原构建会重新生成 VMF，手工改图前请另存源码。整个 addon 目录会进入打包流程，备份文件放在外面。
+2. 检查上表四个源文件及 `build/addon/`。清理缓存后，旧工程需执行 `src/build.py` 重建工作目录。这个目录包含 `addoninfo.txt`、`missions/xd_signal.txt`、`materials/xdu/`、四章的 `scripts/vscripts/relay_*.nut` 和 `maps/` 下的四对同名 BSP、NAV。缺少这些文件时可先按项目说明运行原构建流程。原构建会重新生成 VMF，手工改图前请另存源码。整个 addon 目录会进入打包流程，备份文件放在外面。
 3. 用 PowerShell 运行下列预检。脚本优先使用项目内的 `.venv\Scripts\python.exe`，也可使用系统 `python.exe`。单独重编脚本只用 Python 3.8 以上标准库。预检只检查路径，不运行编译器，也不创建文件。
 
 ```powershell
