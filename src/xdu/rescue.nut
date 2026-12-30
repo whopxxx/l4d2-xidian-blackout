@@ -10,20 +10,13 @@ fuelSettled <- 0
 fuelTold <- {}
 fuelRest <- {}
 fuelOrphans <- {}
+fuelOutside <- {}
 fuelLast <- {}
 fuelCarried <- false
 fuelLive <- 0
 lastPour <- -1.0
 fuelSweep <- -1.0
 foreignFuel <- {}
-// Each pair is a total dispatch budget and the one nonstandard member
-// included in that budget. Never replenish a defeated attacker.
-fieldPacks <- [[6,"male_clown"],[8,"charger"],[8,"male_clown"]]
-fieldRound <- 0
-fieldWave <- 0
-fieldSent <- 0
-fieldNext <- 0.0
-
 function ClearPreviousFuel(now,finalSweep=false){
     // A fast round restart can preserve a live emitter as well as its
     // unnamed, thrown weapon. Do not reuse an emitter from the previous round.
@@ -76,6 +69,7 @@ function Depart(){
     if(exitState==1)Called()
     if(exitState!=2 || radioReady)return
     ClearPreviousFuel(Time(),true)
+    DismissMapHelp()
     radioReady=true
     UpdateFocus()
     // Never claim a can brought into the field before our emitters fire.
@@ -105,6 +99,9 @@ function FuelDone(){
     if(exitState!=2 || !radioReady || fuelCount>=fuelNeed)return
     fuelCount++
     lastPour=Time()
+    // A successful pour shortens only the current break. It can never
+    // skip a wave, summon a Tank by itself or end a rescue pause.
+    if(fieldRest && fieldNext>lastPour+4.0)fieldNext=lastPour+4.0
     // A teammate may be pouring while a different can is missing.
     // Delay only the next count for the engine to remove the used can.
     // The shortfall clock belongs to the field and clears in CheckFuel.
@@ -116,107 +113,6 @@ function FuelDone(){
         EntFire("xd_fuel_port","Kill")
         Board()
         RetireFuelOutlines()
-    }
-}
-function FieldTank(team){
-    local best=-1,weight=-1.0
-    foreach(k,at in tankPlaces){
-        local d=20000.0,sheltered=true
-        foreach(h in team){
-            local x=(h.GetOrigin()-at).Length()
-            if(x<d)d=x
-            if(sheltered && ClearSight(h,at+Vector(0,0,59)))sheltered=false
-        }
-        if(d<960)continue
-        local score=d+(sheltered ? 4700.0 : 0.0)+RandomFloat(0.0,980.0)
-        if(score>weight){weight=score;best=k}
-    }
-    if(best<0)return false
-    EntFire("xd_fuel_tank"+best,"SpawnZombie")
-    printl("[XD] field tank "+(fieldRound+1)+" lane "+best)
-    return true
-}
-
-function FieldLane(team){
-    // Prefer cover and alternate NAV cells. A team spread across the
-    // open pitch may see all lanes. Keep any exposed entry well back.
-    local start=RandomInt(0,coves.len()-1),far=null,remote=null,reach=3400.0,checks=0
-    for(local j=0;j<coves.len();j++){
-        local p=coves[(start+j)%coves.len()]
-        if(p.x<fuelLimits[0] || p.x>fuelLimits[2] || p.y<fuelLimits[1] || p.y>fuelLimits[3] ||
-           p.z<0 || p.z>225 || Shelter(p) || (lastLane!=null && (lastLane-p).Length()<100))continue
-        local d=20000.0
-        foreach(h in team){
-            local gap=(p-h.GetOrigin()).Length()
-            if(gap<d)d=gap
-        }
-        if(d<630)continue
-        // The far corner of the courts has no nearby covered lane.
-        if(d>2100){
-            if(d<reach){remote=p;reach=d}
-            continue
-        }
-        local covered=true
-        foreach(h in team)if(!Hidden(h,p)){covered=false;break}
-        if(covered)return p
-        if(far==null && d>=1320)far=p
-        if(++checks>=18 && far!=null)break
-    }
-    return far!=null ? far : remote
-}
-
-function FieldFight(now,team){
-    if(exitState!=2 || !radioReady || fieldRound>=2 || now<fieldNext || team.len()==0)return
-    fieldNext=now+1.0
-    if(TankAlive())return
-    // Wait for the previous Tank to leave play, then give the team a
-    // recovery window. Never turn combat progress into an escape lock.
-    if(fieldWave<0){
-        fieldWave=0
-        fieldNext=now+16.0
-        return
-    }
-    foreach(h in team)if(h.IsIncapacitated() || h.IsDominatedBySpecialInfected()){
-        fieldNext=now+6.0
-        return
-    }
-    local near=0,z=null
-    while((z=Entities.FindByClassname(z,"infected"))!=null){
-        if(z.GetHealth()<=0)continue
-        foreach(h in team)if((z.GetOrigin()-h.GetOrigin()).Length()<1150){near++;break}
-        if(near>=(fieldSent==0?5:12))return
-    }
-    if(fieldWave==fieldPacks.len()){
-        if(!FieldTank(team))return
-        fieldRound++
-        fieldWave=-1
-        fieldNext=now+6.0
-        return
-    }
-    local lane=FieldLane(team)
-    if(lane==null)return
-    local pack=fieldPacks[fieldWave],name="xd_spawn"+(sequence%4)
-    if(fieldSent==2 && (pack[1]!="charger" || team.len()>1)){
-        if(pack[1]=="charger"){
-            local other=null
-            while((other=Entities.FindByClassname(other,"player"))!=null)
-                if(!other.IsSurvivor() && !other.IsDead() && other.GetZombieType()==6)return
-        }
-        name="xd_field_"+pack[1]
-    }
-    local spawn=Entities.FindByName(null,name)
-    if(spawn==null)return
-    spawn.SetOrigin(lane)
-    EntFire(name,"SpawnZombie")
-    sequence++
-    lastLane=lane
-    if(fieldSent==0)printl("[XD] field wave "+(fieldRound+1)+"/"+(fieldWave+1)+" size "+pack[0])
-    fieldSent++
-    fieldNext=now+0.5
-    if(fieldSent==pack[0]){
-        fieldSent=0
-        fieldWave++
-        fieldNext=now+17.0
     }
 }
 
@@ -346,7 +242,7 @@ function CheckFuel(now,humans,team){
     fuelCheck=now+0.72
     local cans=[],seen={},unused=[],hand=0
     local can=null
-    local missingSites=[],pending={}
+    local missingSites=[],pending={},outside={}
     foreach(i,pos in fuelHomes)unused.append(true)
     // Existing handles have priority even if an engine replacement
     // appears first in the entity list. Resolve a new unnamed item last.
@@ -388,9 +284,18 @@ function CheckFuel(now,humans,team){
         local home=HomeOf(can,pos,unused,fuelLast,held)
         if(!held){
             if(pos.x<fuelLimits[0] || pos.x>fuelLimits[2] || pos.y<fuelLimits[1] || pos.y>fuelLimits[3] || pos.z< -52 || pos.z>322){
-                can.Kill()
-                printl("[XD] can out of bounds "+home)
-                continue
+                // An incapacitation can fling a can above the stands. A
+                // single airborne sample is not evidence of a lost can.
+                local since=now
+                if(id in fuelOutside && fuelOutside[id][0]==can)since=fuelOutside[id][1]
+                else printl("[XD] can crossing boundary "+home+" "+pos)
+                if(now-since>=3.0){
+                    can.Kill()
+                    if(id in fuelRest)delete fuelRest[id]
+                    printl("[XD] can out of bounds "+home+" "+pos)
+                    continue
+                }
+                outside[id]<-[can,since]
             }
             local nearest=100000.0
             foreach(h in team){
@@ -434,6 +339,7 @@ function CheckFuel(now,humans,team){
     }
     fuelHandles=handles
     fuelOrphans=pending
+    fuelOutside=outside
     fuelCarried=hand>0
     fuelLive=cans.len()
     local missing=fuelNeed-fuelCount-fuelLive
@@ -476,7 +382,7 @@ function CheckFuel(now,humans,team){
                 if(missing<=0)break
                 EntFire("xd_can_"+i,"SpawnItem")
                 EntFire("xd_can_"+i,"TurnGlowsOn","",0.12)
-                Say("油桶已补到"+fuelLabels[i])
+                Say("油桶已补到"+fuelLabels[i]+mapKeys)
                 printl("[XD] fuel replacement "+i)
                 missing--
                 issued++
@@ -511,6 +417,7 @@ function Board(){
     EntFire("xd_rescue_entry","Enable","",0.1)
     EntFire("xd_progress","TurnOff")
     EntFire("xd_cue_refuel","EndHint")
+    MapReminder()
     EntFire("xd_cue_rescue","ShowHint")
     UpdateFocus()
     printl("[XD] rescue ready")
@@ -553,9 +460,13 @@ function Finish(team=null){
     if(evacSince<0.0)evacSince=now
     if(now-evacSince<(waitBot?1.5:0.5))return
     exitState=4
+    DismissMapHelp()
+    for(local i=0;i<4;i++)HideSheet(i)
     EntFire("xd_radio","FinaleEscapeFinished")
     // Schedule stats independently so a missing prop or camera cannot stall victory.
     EntFire("xd_last_bus","Trigger")
+    EntFire("xd_story","RunScriptCode","AirLift()")
+    if(keptToy)EntFire("xd_patch","Enable","",cabinAt)
     EntFire("xd_stats","RollStatsCrawl","",busStats)
     EntFire("xd_rescue","Disable")
     EntFire("xd_rescue_entry","Disable")
@@ -563,8 +474,7 @@ function Finish(team=null){
     EntFire("xd_hint","EndHint")
     EntFire("xd_black","Fade","",busFade)
     UpdateFocus()
-    // Keep the arriving team in the close-up. Switching visibility in
-    // this shot can leave client-side equipment visible without its owner.
+    // Retire the team at the interior cut, out of sight of both exterior cameras.
     EntFire("xd_story","RunScriptCode","Boarded()",busCut)
     printl("[XD] escape complete")
 }

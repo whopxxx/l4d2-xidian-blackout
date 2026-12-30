@@ -7,6 +7,30 @@ introAt <- -1.0
 objectiveLive <- ""
 objectiveAgain <- 0.0
 objectiveShown <- {}
+// A single slot is shared by the instructor-independent legend, the
+// evacuation clock and the failure cut. Only stop the slot we own.
+mapHelpEnd <- -1.0
+mapHelpStart <- -1.0
+function DismissMapHelp(){
+    mapHelpStart=-1.0
+    if(mapHelpEnd<0.0)return
+    EntFire("xd_map_help","StopOverlays")
+    mapHelpEnd=-1.0
+}
+function MapReminder(seconds=5.0){
+    if(clockEnd>0.0 || lostAt>=0.0 || exitState==2 || exitState==4 || mapHelpStart>0.0)return
+    if(mapHelpEnd<0.0)EntFire("xd_map_help","StartOverlays")
+    local stop=Time()+seconds
+    if(stop>mapHelpEnd)mapHelpEnd=stop
+}
+function MapHelpTick(now){
+    if(mapHelpStart>0.0 && now>=mapHelpStart){
+        mapHelpStart=-1.0
+        MapReminder(12.0)
+        Say(mapWelcome)
+    }
+    if(mapHelpEnd>0.0 && now>=mapHelpEnd)DismissMapHelp()
+}
 function HideObjective(){
     introAt=-1.0
     if(objectiveLive=="")return
@@ -42,6 +66,7 @@ function ObjectiveTick(now,humans){
     objectiveShown[focusNow]<-true
     objectiveAgain=now+14.0
     objectiveLive=focusNow
+    MapReminder()
     EntFire("xd_objective_"+focusNow,"ShowHint")
     printl("[XD] objective "+chapter+" "+focusNow)
 }

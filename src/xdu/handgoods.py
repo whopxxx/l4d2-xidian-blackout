@@ -188,6 +188,9 @@ def clipped():
 
 
 def faces(name):
+    if name.startswith('xd_cabin_'):
+        from .aircrew import batch
+        return batch(name)
     if name=='xd_lock':
         from . import padlock
         return padlock.faces()

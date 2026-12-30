@@ -21,7 +21,7 @@ def main():
     opts = ap.parse_args()
     build = opts.build.resolve()
     # Child checks switch to ROOT. Resolve the caller's relative paths here.
-    output = opts.output.resolve() if opts.output else build / 'release110'
+    output = opts.output.resolve() if opts.output else build / 'release120'
     vpk = output / 'xd_signal.vpk'
     maps = build / 'trial94'
     scripts = build / 'addon' / 'scripts' / 'vscripts'

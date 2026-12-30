@@ -36,7 +36,7 @@ class Human {
     function IsDominatedBySpecialInfected(){return held}
     function GetHealth(){return health}
     function GetHealthBuffer(){return buffer}
-    survivor=true;zombieType=0;aim=null
+    survivor=true;zombieType=0;aim=null;vm=null
     function IsSurvivor(){return survivor}
     function GetZombieType(){return zombieType}
     function IsValid(){return true}
@@ -63,11 +63,13 @@ class Entity {
                ["m_Glow.m_nGlowRange"]=0,["m_Glow.m_nGlowRangeMin"]=0,
                ["m_Glow.m_glowColorOverride"]=0}
     }
+    function SetLocalOrigin(p){at=p}
     function SetOrigin(p){at=p}
     function GetOrigin(){return at}
     function GetName(){return name}
     function IsValid(){return valid}
     function GetCenter(){return at}
+    function SetLocalAngles(q){angles=q}
     function SetAngles(q){angles=q}
     function GetAngles(){return angles}
     function SetForwardVector(v){}
@@ -108,7 +110,7 @@ function RandomInt(a,b){return a}
 function ClientPrint(target,channel,s){if(channel==3)chats.append(s)}
 function RestoreTable(name,t){foreach(k,v in mem)t[k]<-v}
 function SaveTable(name,t){mem=t}
-function EntFire(name,act,arg="",delay=0.){
+function EntFire(name,act,arg="",delay=0.,activator=null){
     local k=name+"."+act
     if(!(k in commands))commands[k]<-0
     commands[k]++
@@ -142,6 +144,7 @@ Entities <- {
     }
 }
 NetProps <- {
+    GetPropEntityArray=function(h,name,i){return h.vm},
     GetPropEntity=function(h,name){return name=="m_reviveTarget"?h.rescuing:h.held},
     GetPropInt=function(h,name){return h instanceof Human?1:h.props[name]},
     SetPropInt=function(h,name,n){h.props[name]=n;h.writes++},
@@ -618,7 +621,7 @@ if(chapter==1){
         check(toyHolder==b && exitState==1,"bot cannot steal, living human inherits")
     }
 }else if(chapter==15){
-    check(exitState==1 && Fired("xd_plush.Enable")==1,"radio active at start")
+    check(exitState==1 && keptToy && !Fired("xd_plush.Enable"),"toy exposed before boarding")
     Called();Depart();Depart()
     check(Fired("xd_refill12.ForceSpawn")==1,"13 cans only")
     if(scenario=="tracking" || scenario=="stale"){
@@ -1006,7 +1009,7 @@ if(scenario=="fold_stable"){
     scan(4.6)
     for(local slot=0;slot<4;slot++){
         marks(slot,12)
-        check((objects["xd_fold"+slot+"_0"].at-before[slot][0]).Length()>0.5,"drop not shown")
+        check((objects["xd_fold"+slot+"_0"].at-before[slot][0]).Length()>0.5*paperScale,"drop not shown")
         for(local i=1;i<fuelNeed;i++)if(i!=5)
             check((objects["xd_fold"+slot+"_"+i].at-before[slot][i]).Length()<0.001,"other pin moved after drop")
     }
@@ -1211,7 +1214,7 @@ if(scenario=="fold_stable"){
     check(stock.len()==13 && fuelLive==13 && !fuelCarried && fuelCount==0,"generator pile")
     foreach(i,h in roster)relit(stock[i])
     local pile=objects.xd_fold0_0.GetOrigin()
-    check((pile-oldPin).Length()>1. && (pile-objects.xd_fold0_3.GetOrigin()).Length()<0.25,
+    check((pile-oldPin).Length()>paperScale && (pile-objects.xd_fold0_3.GetOrigin()).Length()<0.25*paperScale,
           "map pins must follow the thrown cans")
     for(local i=0;i<4;i++)marks(i,13)
     // Only the nozzle's completed use earns credit. Hold attack on
@@ -1388,7 +1391,7 @@ return (resets==1 && opt.ProhibitBosses && opt.MobMinSize=={lo} &&
         code=(Path(folder)/f'xd_signal15_{stage}.nut').read_text('utf8')
         harness='resets <- 0\nDirector <- { ResetMobTimer = function(){ ::resets++ } }\nfunction printl(t){}\n'
         if stage!='approach':
-            extra+=' && opt.MaxSpecials==0 && opt.TankLimit==1 && opt.MobSpawnSize==0 && opt.MobMaxPending==0'
+            extra+=' && opt.MaxSpecials==0 && opt.TankLimit==2 && opt.CommonLimit==36 && opt.MobSpawnSize==0 && opt.MobMaxPending==0'
         ok=squirrel.SQVM().execute(harness+code+'\nlocal opt=DirectorOptions\nreturn (opt.ProhibitBosses && '+extra+') ? 1 : 0')
         assert ok==1,('finale director',stage)
         count+=1

@@ -26,7 +26,7 @@ function chart(stage){
     for(local j=0;j<4;j++){
         local p=Vector(30*j,0,0),axes=Vector(1,0,0)
         MapGoal(j,p,axes,Vector(0,-1,0),Vector(0,0,1))
-        local u=Item("xd_goal"+j).GetOrigin()-p
+        local u=Item("xd_goal"+j).GetOrigin()*(1.0/paperScale)-p
         local x=stage<0?chartOrigin[0]+manuscriptDrop.x*chartScale:chartGoals[stage][0]
         local y=stage<0?chartOrigin[1]-manuscriptDrop.y*chartScale:chartGoals[stage][1]
         if(chapter==4 && stage==0 && streetOn){x=chartOrigin[0]+streetPanel.x*chartScale;y=chartOrigin[1]-streetPanel.y*chartScale}

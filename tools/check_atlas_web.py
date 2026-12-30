@@ -9,7 +9,7 @@ with sync_playwright() as pp:
  page=browser.new_page(viewport={'width':1384,'height':865})
  errors=[]
  page.on('pageerror',lambda err: errors.append(str(err)))
- folder=Path(sys.argv[1] if len(sys.argv)>1 else 'build/release110').resolve()
+ folder=Path(sys.argv[1] if len(sys.argv)>1 else 'build/release120').resolve()
  page.goto((folder/'路线与地标对照.html').as_uri())
  page.wait_for_function("typeof ready!=='undefined'&&ready&&document.querySelector('#pic').naturalWidth>0",timeout=6000)
  print(page.title(),page.locator('#title').text_content())

@@ -32,9 +32,8 @@ function ResumeMail(){
     try {RestoreTable("xd_signal_94",t)} catch(err){}
     if(chapter==15){
         if("parcel" in t)keptParcel=t.parcel
-        if(chapter==15 && "toy" in t)keptToy=t.toy
+        if("toy" in t)keptToy=t.toy
     }
-    if(chapter==15 && keptToy){EntFire("xd_plush","Enable");EntFire("xd_stitch*","Enable")}
     Remember()
     printl("[XD] mail "+keptParcel+" toy "+keptToy)
 }

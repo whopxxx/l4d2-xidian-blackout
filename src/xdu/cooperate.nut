@@ -28,6 +28,7 @@ lastLane <- null
 laneUntil <- 0.0
 function Sound() { EntFire("xd_ping","PlaySound") }
 function Say(s){ ClientPrint(null,3,s) }
+function Directions(s){ MapReminder();Say(s+mapKeys) }
 function Cue(pos,caption,duration=10.0){
     local marker=Entities.FindByName(null,"xd_hint")
     local point=Entities.FindByName(null,"xd_beacon")
@@ -46,6 +47,7 @@ function StopClock(){
     clockPanel=-1
 }
 function ShowClock(secs){
+    DismissMapHelp()
     local position=timerLength.tointeger()-secs
     local panel=(position/10).tointeger()
     local name="xd_seconds_"+panel
@@ -363,12 +365,15 @@ function ShowJob(){
                     EntFire("xd_lobby_up","StopGlowing")
                     EntFire("xd_lobby_down","StartGlowing")
                     cabinFloorCue=true
+                    MapReminder()
                     EntFire("xd_cue_lift","ShowHint","",0.25)
                 }
                 else if(chapter==9){
+                    MapReminder()
                     EntFire("xd_escape_hint","ShowHint","",0.2)
                 }else{
                     gateMessageAt=Time()
+                    MapReminder()
                     EntFire("xd_cue_passage","ShowHint","",0.3)
                 }
             }
@@ -386,7 +391,7 @@ function Begin(){
     printed=true
     nextRush=Time()+RandomFloat(10.0,18.0)
     ShowJob()
-    if(chapter==1)Say("按住 Shift + R 边走边看地图  蓝色箭头表示朝向")
+    mapHelpStart=Time()+2.5
     printl("[XD] campaign "+chapter+" live "+required.len()+" required")
 }
 function Advance(){
@@ -395,8 +400,8 @@ function Advance(){
     if((chapter==1 && progress==0) || job.act=="parcel"){
         EntFire("xd_first_open","Trigger")
         Sound()
-        if(chapter==1)Say("南厅已通电  穿过远望谷主副馆去泳馆地下排水")
-        else Say("穿过新综去海棠 18 号楼  从东南角电梯上七楼")
+        if(chapter==1)Directions("南厅已通电  穿过远望谷主副馆去泳馆地下排水")
+        else Directions("穿过新综去海棠 18 号楼  从东南角电梯上七楼")
     }
     if(job.act=="timer"){
         StartPaperRun()
@@ -406,12 +411,12 @@ function Advance(){
         EntFire("xd_blink","Enable")
         EntFire("xd_warning","PlaySound")
         EntFire("xd_warning","StopSound","",2.5)
-        TellCarrier(manuscriptHolder,"你带着论文  去 E 楼西穿堂通电","带着论文  护送到 E 楼西穿堂")
+        TellCarrier(manuscriptHolder,"你带着论文  去 E 楼西穿堂通电"+mapKeys,"带着论文  护送到 E 楼西穿堂"+mapKeys)
         printl("[XD] evacuation armed "+clockEnd)
     }else if(job.act=="confirm"){
         if(paperRun)SetPaperLeg(1)
         EntFire("xd_bell","PlaySound")
-        Say(manuscriptDrop!=null?"回路已接通  先按折图找回论文":"回路已接通  把论文送到南侧林道收件箱")
+        Directions(manuscriptDrop!=null?"回路已接通  先按折图找回论文":"回路已接通  把论文送到南侧林道收件箱")
         printl("[XD] circuit confirmed")
     }else if(job.act=="escape"){
         if(paperRun)SetPaperLeg(2)
@@ -443,7 +448,7 @@ function Press(i){
     Begin()
     if(i!=index){
         if(i>index && Time()>=noteTime){
-            Say(chapter==1?"先到行政楼南厅送电":"先到礼仪广场展台取回论文")
+            Directions(chapter==1?"先到行政楼南厅送电":"先到礼仪广场展台取回论文")
             noteTime=Time()+18.0
         }
         return
@@ -533,7 +538,7 @@ function Timer(now,team){
         if(total>0 && out==total && manuscriptSafe){Advance();return true}
         if(manuscriptSafe && !awaitingTeam){
             awaitingTeam=true
-            Say("论文已入箱  等队友撤过南线")
+            Directions("论文已入箱  等队友撤过南线")
         }
     }
     return true
@@ -548,7 +553,7 @@ function Step(){
         if(!IsPlayerABot(p) && !p.IsIncapacitated())humans.append(p)
     }
     if(lostAt>=0.0){Wipe(now,team);return}
-    if(humans.len()>0)Begin()
+    if(humans.len()>0){Begin();MapHelpTick(now)}
     GateTick(now,humans)
     if(chapter==11)AidTick(humans)
     if(chapter==14)CabinTick(now,humans)
@@ -594,7 +599,7 @@ function Step(){
                     if((h.GetOrigin()-accessAt).Length()>360)continue
                     local code=h.GetEntityIndex(),line=Goal()
                     if(code in gateNotice && gateNotice[code].who==h && gateNotice[code].line==line)continue
-                    ClientPrint(h,3,line)
+                    ClientPrint(h,3,line+mapKeys)
                     gateNotice[code]<-{who=h,line=line}
                 }
             }

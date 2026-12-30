@@ -80,7 +80,7 @@ def export(directory,points,cache):
 
 def main():
     cli=argparse.ArgumentParser(description=__doc__)
-    cli.add_argument('dir',nargs='?',type=Path,default=ROOT/'build/release110')
+    cli.add_argument('dir',nargs='?',type=Path,default=ROOT/'build/release120')
     cli.add_argument('--cache',type=Path,default=ROOT/'build/campus-tour')
     cli.add_argument('--reuse',action='store_true',help='repackage verified frames for layout-only changes')
     cli.add_argument('--capture-only',action='store_true')

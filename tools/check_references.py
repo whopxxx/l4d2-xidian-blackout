@@ -99,7 +99,7 @@ def check(pack, game):
 
 if __name__ == '__main__':
     ap=argparse.ArgumentParser(description=__doc__)
-    ap.add_argument('--output',type=Path,default=ROOT/'build'/'release110')
+    ap.add_argument('--output',type=Path,default=ROOT/'build'/'release120')
     ap.add_argument('--game-root',type=Path,required=True)
     o=ap.parse_args()
     check(o.output / 'xd_signal.vpk',o.game_root)

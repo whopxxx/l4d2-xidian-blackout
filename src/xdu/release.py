@@ -34,9 +34,11 @@ def release(screens=None,target=OUT,level_dir=TRIALS,root=STAGE):
     scripts=root/'scripts'/'vscripts'
     files.extend(scripts/name for name in missions.DIRECTOR_SCRIPTS)
     import reflections
-    from . import watch, mission_focus, window_frames, trim_models
+    from . import watch, mission_focus, window_frames, trim_models, map_help, flight_medic
     files.extend(mission_focus.assets(root))
     files.extend(watch.assets(root))
+    files.extend(map_help.assets(root))
+    files.extend(flight_medic.assets(root))
     files.extend(reflections.indoor_probes(root))
     palette=assets.read()
     files.extend(trim_models.materials(root,palette))
@@ -96,4 +98,4 @@ def release(screens=None,target=OUT,level_dir=TRIALS,root=STAGE):
     print('Verified',n,path.stat().st_size,result['sha256'],flush=True)
     return result
 
-if __name__=='__main__':release(Path(__file__).with_name('cards'), ROOT/'build'/'release110')
+if __name__=='__main__':release(Path(__file__).with_name('cards'), ROOT/'build'/'release120')

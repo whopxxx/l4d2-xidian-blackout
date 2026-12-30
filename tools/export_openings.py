@@ -8,7 +8,7 @@ sys.path.insert(0,str(ROOT/'src'))
 def export():
     from xdu import release,chapters
     os.chdir(ROOT)
-    info=json.loads(Path('build/release110/verification.json').read_text('utf8'))
+    info=json.loads(Path('build/release120/verification.json').read_text('utf8'))
     data=dict(version=info['version'],sha256=info['sha256'],
               units='各章局部 HU，坐标为开口中心与脚下地面',chapters=[])
     total=0

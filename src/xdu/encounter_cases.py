@@ -16,7 +16,7 @@ function endCheck(){
     check(Fired("director.BeginScript")==Fired("director.EndScript"),"leaked alarm script")
     check(!Fired("director.ForcePanicEvent") && Fired("xd_gates_open.Trigger")==1,"one gate release")
     check(exitState==1 && progress==1 && required.len()==1,"unreleased street")
-    check(chats.len()==0,"no alarm chat")
+    check(chats.len()==0 || (chats.len()==1 && chats[0]==mapWelcome),"only the opening map keys")
     lit("")
     chart(1)
 }
@@ -30,7 +30,7 @@ def cases():
         lit("paper")
         chart(0)
         check(!exitState && !progress && required.len()==3 && !Fired("director.ForcePanicEvent"),"not a gate")
-        check(chats.len()==0,"no upstairs chat")
+        check((chats.len()==0 || (chats.len()==1 && chats[0]==mapWelcome)),"no upstairs chat")
         """))
     road("reach panel before siren",r"""
         QuietStreet();QuietStreet()
@@ -70,7 +70,7 @@ def cases():
         local origin=Vector(0,0,0)
         MapGoal(2,origin,Vector(1,0,0),Vector(0,-1,0),Vector(0,0,1))
         local tx=chartOrigin[0]+streetPanel.x*chartScale,ty=chartOrigin[1]-streetPanel.y*chartScale
-        check((Item("xd_goal2").GetOrigin()-Vector(-0.34,(512-tx)*0.03678,(512-ty)*0.03678)).Length()<0.01,"wrong street map")
+        check((Item("xd_goal2").GetOrigin()*(1.0/paperScale)-Vector(-0.34,(512-tx)*0.03678,(512-ty)*0.03678)).Length()<0.01,"wrong street map")
         b.at=streetPanel-Vector(0,-42,54);tick()
         QuietStreet();QuietStreet();a.at=entry;tick()
         endCheck()

@@ -653,6 +653,8 @@ def save(textures,directory,*,refresh=None):
 '''
             p.with_suffix('.vmt').write_text(water.replace('@NORMAL@',key).replace('@HALL@',hall))
             continue
+        if p.name=='signal__moon':
+            extra='\n "$nofog" "1"\n "$additive" "1"\n "$nolod" "1"'
         if n.startswith('scare_'):
             cutoff=wire_art.CUTOFF if n in wire_art.MESH or n=='scare_access_gate' else .20
             # The gate and its wings have real, separate front/back faces.

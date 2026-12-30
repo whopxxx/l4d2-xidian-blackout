@@ -103,7 +103,7 @@ def cases():
     Press(required[1])
     b.at=accessAt-Vector(40,0,46)
     tick()
-    check(chats.top()=="护送持稿人到南侧林道","escort")
+    check(chats.top()=="护送持稿人到南侧林道"+mapKeys,"escort")
     a.down=true
     tick()
     check(chats.top().find("论文掉落")==0,"dropped")
@@ -113,11 +113,11 @@ def cases():
     a.down=false
     a.key=32
     tick(0.55)
-    check(chats.top()=="护送持稿人到南侧林道","recovered")
+    check(chats.top()=="护送持稿人到南侧林道"+mapKeys,"recovered")
     a.key=0
     a.at=jobs[required[2]].at
     tick()
-    check(chats.top()=="论文已入箱  全队撤过南线" && manuscriptSafe && !exitState,"deposit direction")
+    check(chats.top()=="论文已入箱  全队撤过南线"+mapKeys && manuscriptSafe && !exitState,"deposit direction")
     count=chats.len()
     tick()
     check(chats.len()==count,"repeated deposit")
@@ -144,7 +144,7 @@ def cases():
     tick(0.6)
     check(cargoInk[0]==5 && cargoMark[0] && !paperMapBroken,"hidden drop")
     local front=b.EyeAngles().Forward()
-    check((Item("xd_spot0").GetOrigin()-Item("xd_cargo0").GetOrigin()).Dot(front)>0.12,"behind spot")
+    check((Item("xd_spot0").GetOrigin()-Item("xd_cargo0").GetOrigin()).Dot(front)>0.12*paperScale,"behind spot")
     b.key=0
     tick()
     check(!cargoMark[0] && !cargoInk[0],"ghost")
@@ -176,7 +176,7 @@ def cases():
     mem={parcel=false,toy=true}
     roster=[Human(1,departure)]
     tick()
-    check(keptToy && !keptParcel && Fired("xd_plush.Enable")==1,"toy missing")
+    check(keptToy && !keptParcel && !Fired("xd_plush.Enable"),"toy in flight only")
     """)
     run(15,'fresh empty table',"""
     roster=[Human(1,departure)]

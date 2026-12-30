@@ -145,7 +145,7 @@ def publish(directory,cache):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('directory',nargs='?',type=Path,default=ROOT/'build/release110')
+    parser.add_argument('directory',nargs='?',type=Path,default=ROOT/'build/release120')
     parser.add_argument('--cache',type=Path,default=ROOT/'build/room-gallery')
     parser.add_argument('--reuse',action='store_true')
     args=parser.parse_args()

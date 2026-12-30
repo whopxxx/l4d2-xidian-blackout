@@ -4,8 +4,8 @@ import json
 import nearby
 from .chapters import CHAPTERS
 
-VERSION='0.11.0'
-CODE='106'
+VERSION='0.12.0'
+CODE='120'
 ADDONINFO=f'''"AddonInfo"
 {{
     "addonSteamAppID"        "550"
@@ -70,7 +70,7 @@ def vs(pts):
 
 def script(s):
     from .scenario import world, REQUIRED
-    from . import watch, clock_cut, mission_focus, lane_gate
+    from . import watch, clock_cut, mission_focus, lane_gate, map_help
     q=lambda a:json.dumps(a,ensure_ascii=False,separators=(',',':'))
     room=next((t['pos'] for t in s.tasks if t['act']=='room'),None)
     from .sector import site
@@ -101,6 +101,10 @@ def script(s):
     lines.append('required <- '+q(needed))
     window=[*s.outgoing['inside'],s.outgoing.get('clearance',162)] if s.outgoing else []
     lines.append('escapeRoom <- '+q(window))
+    from .guideboards import PAPER_SCALE
+    lines.append('paperScale <- '+str(PAPER_SCALE))
+    lines.append('mapKeys <- '+q(map_help.SUFFIX))
+    lines.append('mapWelcome <- '+q('西电失联  ')+'+'+q(VERSION)+'+'+q(f'    第 {s.ch.number} / 7 章    按住 Shift + R 看地图   蓝箭头表示朝向'))
     lines.extend(['chartOrigin <- '+q(s.chart['origin']),'chartScale <- '+str(round(s.chart['scale'],8)),
                   'chartFrame <- '+q(s.chart['rect'])])
     lines.append('focusInk <- '+str(sum(c<<(i*8) for i,c in enumerate(mission_focus.INK))))
@@ -123,9 +127,11 @@ def script(s):
         if key=='rescue':
             if s.chapter!=15:break
             from . import last_bus
-            lines.append('busCut <- '+str(last_bus.SHOTS[1][0]))
+            lines.append(Path(__file__).with_name("field.nut").read_text("utf8"))
+            lines.extend(last_bus.script(s,v))
+            lines.append('busCut <- '+str(last_bus.CABIN_IN))
             lines.append('busStats <- '+str(last_bus.STATS))
-            lines.append('busFade <- '+str(last_bus.RELEASE-1.3))
+            lines.append('busFade <- '+str(round(last_bus.RELEASE-1.3,2)))
             f=s.scavenge
             lines.extend(['radioAt <- '+v(f['radio']),'fuelPort <- '+v(f['nozzle']),
                 'boardingZones <- '+q(f['boarding']),'rallyAt <- '+v(f['rally']),

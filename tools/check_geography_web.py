@@ -114,5 +114,5 @@ def check(folder):
 
 if __name__=='__main__':
     cli=argparse.ArgumentParser(description=__doc__)
-    cli.add_argument('dir',nargs='?',type=Path,default=ROOT/'build/release110')
+    cli.add_argument('dir',nargs='?',type=Path,default=ROOT/'build/release120')
     check(cli.parse_args().dir.resolve())

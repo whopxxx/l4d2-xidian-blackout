@@ -4,7 +4,7 @@
 
 ## 七章路线
 
-0.11.0 将原有 15 段校园路线合成 **7 张地图**。全程只在 6 间安全屋换章。沿途另有 15 间营救室，用来救回阵亡队友，开门不会读图。
+原有 15 段校园路线合成 **7 张地图**。全程只在 6 间安全屋换章。沿途另有 15 间营救室，用来救回阵亡队友，开门不会读图。
 
 | 章 | 原路线 | 任务与去向 | 控制台地图名 |
 | --- | --- | --- | --- |
@@ -16,11 +16,11 @@
 | 6 | 13–14 | 老综北二楼取快递，过新综到海棠 18 号楼，在 707 左室带走肥嘟嘟 | `xd_signal14` |
 | 7 | 15 | 北操场呼叫救援，给发电机加油，去西北门军车旁集合 | `xd_signal15` |
 
-- 按住 **Shift + R** 可以边走边看折图。地图上北下南，蓝箭头随视线转动。开火或贴墙会收起地图。
+- 从第一章起，按住 **Shift + R** 展开折图，松开收起。上北下南，蓝箭头表示当前朝向。贴墙和移动时可以看图，开火自动收图。开场和指路时会显示快捷键。改过键位的玩家请同时按住「行走」和「装填」。
 - 第四章拿起论文才开始两分半倒计时。交稿后全队越过南线，继续前往安全屋。
 - 普通楼梯口有带封闭标志的铁网。707 任务的取件和送件路线、必要的室外连廊、泳馆泵房和取油平台保留通行。七楼下行时，如果轿厢还在一楼，先按门外的呼梯键。
-- 加油战有两轮，每轮先来三拨感染者，依次为 6、8、8 名，随后出现一只坦克。特殊成员计入每拨人数。队友倒地或受控时推迟下一拨。收满 13 桶就可以集合，不用等坦克。
-- 重开终章时清理上一轮的任务油桶，重新使用电台开局。全队集结后播放「707 末班校车」撤离镜头，再进入战役统计。
+- 普通难度下，电台确认后先来 28、32 名感染者，再来一只坦克。第二轮依次来 28、32、34 名感染者，再来两只坦克。此后每三波交替出现单坦克和双坦克。中途投票切换难度，下一波会按新难度调整人数。波间可抢时间加油，满 13 桶即可去集合。详见[终章波次与复测](docs/交互检查.md#波次与加油节奏)。
+- 重开终章时清理上一轮的任务油桶，重新使用电台开局。全队在军车旁集合后，舱门救援员招手接应，直升机拉升撤离。撤离动画结束后进入战役统计。
 
 仓库中的 Python 工具从校园测绘数据生成关卡几何、BSP、NAV、材质和 VScript，打包 VPK 并生成离线预览和路线图。
 
@@ -42,21 +42,21 @@ build/      engine-names.zip —— 构建必需的名字表（其余构建产�
 ```powershell
 py -3.10 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -X utf8 src\rebuild.py              # 全量重建 → build/release110/
+.\.venv\Scripts\python.exe -X utf8 src\rebuild.py              # 全量重建 → build/release120/
 .\.venv\Scripts\python.exe -X utf8 tools\check_campaign.py     # 离线回归核验
 ```
 
-- 产物在 `build\release110\`：`xd_signal.vpk`、`preview.html` 等网页、`verification.json`（含 VPK sha256）
+- 构建完成后，`build\release120\` 中可找到整包 `xd_signal.vpk`、预览页 `preview.html` 和记录文件校验值的 `verification.json`。
 - 本地试玩前请先停用旧版两个工坊包，避免同名地图覆盖。把 `xd_signal.vpk` 复制到 `Left 4 Dead 2\left4dead2\addons\`，游戏内“附加内容”启用，控制台 `map xd_signal1 coop`
-- 运行须带 `-X utf8`；`rebuild.py` 要求 `__debug__` 开启（不要用 `-O`）；网页生成与核验需要本机 Edge
+- 运行时加上 `-X utf8`。重建脚本需要启用断言，请勿使用 `-O`。网页生成与核验需要本机 Edge。
 - 网页巡览、地理核验等更多命令见 [docs/工程说明.md](docs/工程说明.md)
 
 ## 版本
 
-当前版本：**0.11.0**（`src/xdu/missions.py` 的 `VERSION`）
+当前版本为 **0.12.0**（`src/xdu/missions.py` 的 `VERSION`）
 
-- 工坊分包 [Part 1](https://steamcommunity.com/sharedfiles/filedetails/?id=3862962805) 和 [Part 2](https://steamcommunity.com/sharedfiles/filedetails/?id=3862964215) 需同时启用。工坊版本由发布者单独更新。测试七章版请只加载本地构建的单包
-- 每次构建的校验信息见 `build/release110/verification.json`（含 VPK sha256）
+- 工坊分包 [Part 1](https://steamcommunity.com/sharedfiles/filedetails/?id=3862962805) 和 [Part 2](https://steamcommunity.com/sharedfiles/filedetails/?id=3862964215) 需同时启用。发布者可参照[更新工坊分包](docs/工程说明.md#更新工坊分包)替换原条目。使用本地整包试玩时，请停用两个工坊包。
+- 每次构建的校验信息见 `build/release120/verification.json`（含 VPK sha256）
 
 ## 说明
 

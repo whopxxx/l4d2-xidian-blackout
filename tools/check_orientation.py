@@ -42,7 +42,9 @@ def reach(c,origin,row):
 
 
 def audit(n,c,s):
+    from xdu import map_help
     assert c.n==s.chapter
+    assert c.one('xd_map_help')['OverlayName1']==map_help.KEY
     labels=s.chart['labels']
     assert set(labels)==set(signchart.LANDMARKS[n]),(n,'missing label',labels)
     l,b,r,t=s.chart['rect']
@@ -59,11 +61,13 @@ def audit(n,c,s):
     for key,caption in mission_focus.OBJECTIVES.items():
         if key[0]==n:
             hint=c.one('xd_objective_'+key[1])
-            assert hint['hint_caption']==caption==hint['hint_activator_caption']
+            assert hint['hint_caption']==caption+map_help.SUFFIX==hint['hint_activator_caption']
             assert hint['hint_forcecaption']=='1' and int(hint['hint_timeout'])>=8
             assert c.one(hint['hint_target'])['spawnflags']=='1'
     for v in c.ents:
         if v['classname']=='env_instructor_hint':
+            if v.get('targetname','').startswith(('xd_cue_','xd_objective_','xd_escape_hint')):
+                assert map_help.SUFFIX in v['hint_caption'],v['hint_caption']
             assert not set('?�？')&set(v['hint_caption']),(n,v['hint_caption'])
     assert all(e.get('targetname') not in ('xd_release','xd_cue_defend') for e in c.ents)
     assert not any(tag in c.script for tag in ('Emergency(', 'backupDuration','xd_release'))

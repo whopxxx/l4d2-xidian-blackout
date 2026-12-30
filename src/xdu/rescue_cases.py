@@ -36,6 +36,26 @@ def cases():
     def add(name,code):
         out.append((15,'rescue / '+name,START+code))
     add('already around truck before enable', 'win()')
+    add('flyout follows every camera key and terminates', r"""
+    keptToy=true
+    win()
+    check(Fired("xd_patch.Enable")==1,"missing mission patch")
+    local craft=Item("xd_pilot")
+    AirLift()
+    local t0=Time()
+    foreach(i,f in airTrack){
+        clock=t0+f[0]
+        AirLift()
+        if(i+1<airTrack.len()){
+            check((craft.GetOrigin()-f[1]).Length()<0.1,"missed flight key "+i)
+            check((craft.GetAngles()-f[2]).Length()<0.1,"wrong bank "+i)
+        }
+    }
+    local calls=Fired("xd_story.RunScriptCode")
+    clock+=0.5
+    AirLift()
+    check(Fired("xd_story.RunScriptCode")==calls,"aircraft timer after credits")
+    """)
     add('opposite sides of both volumes', 'a.at=platform+Vector(-30,-68,0);b.at=platform;win()')
     add('roof and late arrival', 'a.at=platform+Vector(315,145,98);b.at=fuelPort;pump(14);pending();b.at=platform;win()')
     add('repeated output during ready', 'tick();Finish();tick();Finish();Finish();pending();win()')
@@ -86,43 +106,144 @@ def field_cases():
         check(n+clowns+chargers==expected && tanks()==bosses,"wrong pack or tank count")
     }
     """
-    return [
-        (15,'fuel / finite waves and live Tank',setup+r"""
+    modes=[]
+    for difficulty,delta in [('Easy',-6),('Normal',0),('Hard',4),('Impossible',4)]:
+        modes.append((15,'fuel / quotas on '+difficulty,setup+f"""
+        Convars <- {{ GetStr=function(k){{return "{difficulty}"}} }}
+        for(local j=0;j<800 && fieldFirstTank<0;j++)tick()
+        countPacks({154+5*delta},5,2,2)
+        check(fieldTarget=={34+delta},"wrong last wave quota")
+        """))
+    return modes+[
+        (15,'fuel / difficulty vote during a wave',setup+r"""
+        Convars <- { mode="Hard", GetStr=function(k){return mode} }
+        for(local j=0;j<120 && fieldSent<26;j++)tick()
+        check(fieldTarget==32 && fieldSent==26,"hard wave did not start")
+        Convars.mode="Easy"
+        for(local j=0;j<200 && tanks()==0;j++)tick()
+        countPacks(58,2,1,1)
+        check(fieldTarget==26,"vote did not reach next wave")
+        Convars.mode="Impossible"
+        for(local j=0;j<140 && fieldSent==0;j++)tick()
+        check(fieldTarget==32 && fieldSent>0,"new round ignored vote")
+        """),
+        (15,'fuel / two waves, single, three waves, live pair, repeat',setup+r"""
         for(local i=0;i<12;i++)FuelDone()
         runFor(5);countPacks(0,0,0,0)
-        runFor(18);countPacks(6,1,0,0)
-        runFor(20);countPacks(14,1,1,0)
-        runFor(22);countPacks(22,2,1,0)
-        runFor(3);countPacks(22,2,1,1)
+        runFor(12);countPacks(28,1,0,0)
+        runFor(7);countPacks(28,1,0,0)
+        runFor(13);countPacks(60,2,1,0)
+        runFor(9);countPacks(60,2,1,1)
         local tank=Human(10,tankPlaces[0])
         tank.survivor=false;tank.zombieType=8;roster.append(tank)
-        runFor(90);countPacks(22,2,1,1)
+        runFor(90);countPacks(60,2,1,1)
         tank.dead=true
-        runFor(12);countPacks(22,2,1,1)
-        runFor(18);countPacks(28,3,1,1)
-        runFor(22);countPacks(36,3,2,1)
-        runFor(22);countPacks(44,4,2,1)
-        runFor(20);countPacks(44,4,2,2)
-        tick(2000);runFor(30);countPacks(44,4,2,2)
+        runFor(9);countPacks(60,2,1,1)
+        runFor(12);countPacks(88,3,1,1)
+        runFor(21);countPacks(120,4,2,1)
+        runFor(21);countPacks(154,5,2,1)
+        for(local i=0;i<60 && tanks()<2;i++)tick()
+        countPacks(154,5,2,2)
+        local lane=fieldFirstTank,uses=Fired("xd_fuel_tank"+lane+".SpawnZombie")
+        check(lane>=0,"pair lost its lead")
+        tank.dead=false
+        runFor(1);countPacks(154,5,2,2)
+        runFor(2);countPacks(154,5,2,3)
+        check(Fired("xd_fuel_tank"+lane+".SpawnZombie")==uses,"stacked Tanks")
+        local other=Human(11,tankPlaces[1])
+        other.survivor=false;other.zombieType=8;roster.append(other)
+        runFor(45);countPacks(154,5,2,3)
+        tank.dead=true
+        runFor(45);countPacks(154,5,2,3)
+        other.dead=true
+        runFor(75);countPacks(248,8,3,4)
         check(exitState==2 && fuelCount==12,"combat completed the fuel objective")
         FuelDone()
+        runFor(120);countPacks(248,8,3,4)
         check(exitState==3,"missing extraction")
         """),
         (15,'fuel / far end of the courts',setup+r"""
         foreach(h in roster)h.at=fuelHomes[12]
-        runFor(15);countPacks(6,1,0,0)
+        runFor(17);countPacks(28,1,0,0)
+        """),
+        (15,'fuel / pour shortens only an active intermission',setup+r"""
+        runFor(16);countPacks(28,1,0,0)
+        check(fieldRest && fieldNext-Time()>8.0,"missing rest")
+        FuelDone();FuelDone()
+        runFor(3);countPacks(28,1,0,0)
+        runFor(1);countPacks(30,1,0,0)
+        local next=fieldNext
+        FuelDone()
+        check(fieldNext==next && !fieldRest,"overrode an active wave")
+        runFor(13);countPacks(60,2,1,0)
+        """),
+        (15,'fuel / the rear of a wave reaches the fuel port late',setup+r"""
+        runFor(16);countPacks(28,1,0,0)
+        for(local i=0;i<5;i++)crowd.append(Human(40+i,fuelPort))
+        FuelDone()
+        runFor(7);countPacks(28,1,0,0)
+        crowd.clear()
+        runFor(3);countPacks(28,1,0,0)
+        runFor(1);countPacks(30,1,0,0)
+        """),
+        (15,'fuel / a few stragglers cannot cancel later waves',setup+r"""
+        runFor(16)
+        for(local i=0;i<4;i++)crowd.append(Human(40+i,fuelPort))
+        runFor(18);countPacks(28,1,0,0)
+        runFor(12);countPacks(60,2,1,0)
         """),
         (15,'fuel / pressure and early completion',setup+r"""
         a.down=true;runFor(65)
         a.down=false;b.held=true;runFor(50)
         b.held=false
-        for(local i=0;i<5;i++)crowd.append(Human(40+i,radioAt))
+        for(local i=0;i<9;i++)crowd.append(Human(40+i,radioAt))
         runFor(21);countPacks(0,0,0,0)
         crowd.clear()
-        runFor(9);countPacks(6,1,0,0)
+        runFor(12);countPacks(28,1,0,0)
         for(local j=0;j<fuelNeed;j++)FuelDone()
-        runFor(90);countPacks(6,1,0,0)
+        runFor(90);countPacks(28,1,0,0)
         check(exitState==3 && Fired("xd_rescue.Enable")==1,"early escape blocked")
+        """),
+        (15,'fuel / live Charger never freezes a dispatch',setup+r"""
+        local ch=Human(12,tankPlaces[0])
+        ch.survivor=false;ch.zombieType=6;roster.append(ch)
+        runFor(46);countPacks(60,2,0,1)
+        """),
+        (15,'fuel / finished in the gap between Tanks',setup+r"""
+        for(local i=0;i<600 && fieldFirstTank<0;i++)tick()
+        countPacks(154,5,2,2)
+        for(local j=0;j<fuelNeed;j++)FuelDone()
+        runFor(45);countPacks(154,5,2,2)
+        check(exitState==3,"pending pair blocked escape")
+        """),
+        (15,'fuel / can flung above the stands or lost across the fence',setup+r"""
+        local prop=TestCan(fuelHomes[7],7)
+        Entities.FindByClassname=function(prev,kind){
+            return prev==null && kind=="weapon_gascan" && !prop.lost ? prop : null
+        }
+        fuelCount=12
+        function scan(t){clock=t;CheckFuel(t,roster,roster)}
+        scan(3.)
+        prop.at=fuelPort+Vector(0,0,345)
+        scan(4.);scan(6.)
+        check(!prop.lost && fuelLive==1 && fuelOutside.len()==1,"deleted mid-air")
+        prop.at=fuelPort+Vector(30,0,-40)
+        scan(7.)
+        check(fuelOutside.len()==0 && !prop.lost,"can landed inside")
+        prop.at=Vector(fuelLimits[2]+80,20,10)
+        scan(12.);scan(14.)
+        prop.held=a
+        scan(15.)
+        check(fuelOutside.len()==0 && !prop.lost,"can picked up")
+        prop.held=null
+        scan(17.);scan(19.)
+        check(!prop.lost && fuelLive==1,"restarted crossing timer")
+        scan(20.)
+        check(prop.lost && fuelLive==0 && fuelShort==20. && fuelCount==12,"persistent boundary loss")
+        scan(21.+fuelDelay)
+        local issued=0
+        foreach(i,at in fuelHomes)issued+=Fired("xd_can_"+i+".SpawnItem")
+        check(issued==1 && fuelCount==12,"wrong refill count")
         """),
         (15,'fuel / checkpoint retry',r"""
         local a=Human(1,departure)

@@ -4,6 +4,7 @@ One event level, shared by all survivors. View distance is evaluated by
 the Source client, never by distance to some arbitrary lead survivor.
 """
 from source import normal, vec
+from . import map_help
 
 SWITCH='models/props_unique/generator_switch_01_outline.mdl'
 MESH='models/xdu/focus/'
@@ -48,8 +49,10 @@ def install(s):
     s.group='scenario';s.tier=0
     s.focus={}
     s.focus_points=[]
+    map_help.install(s)
 
     def direction(tag,point,text,seconds=8):
+        text+=map_help.SUFFIX
         target='xd_cue_at_'+tag
         s.ent('info_target',*point,targetname=target,spawnflags=1)
         s.ent('env_instructor_hint',*point,targetname='xd_cue_'+tag,hint_target=target,
@@ -66,6 +69,7 @@ def install(s):
         s.focus_points.append(centre)
         caption=OBJECTIVES.get((s.chapter,tag))
         if caption:
+            caption+=map_help.SUFFIX
             # Independent, networked point just above the *visible* prop.
             point=(*centre[:2],centre[2]+26)
             target='xd_objective_at_'+tag
@@ -136,7 +140,7 @@ def install(s):
         # a second route or glowing arrows along the evacuation.
         X,Y,_=s.outgoing['ports'][0]
         point=(X,Y,82)
-        caption='穿过东穿堂和 F 楼，冲进 G 楼的安全屋'
+        caption='穿过东穿堂和 F 楼，冲进 G 楼的安全屋'+map_help.SUFFIX
         s.ent('info_target',*point,targetname='xd_escape_door',spawnflags=1)
         s.ent('env_instructor_hint',*point,targetname='xd_escape_hint',
               hint_target='xd_escape_door',hint_caption=caption,hint_activator_caption=caption,

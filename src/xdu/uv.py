@@ -116,7 +116,11 @@ def project(q,key,n,dims,shift=(0,0)):
         if key=='scare_rd_flower':
             u=unit(sub(q[1],q[0]));v=unit(cross(n,u))
         primary=True
-    elif key.startswith(('rd_watch','id_abstract')):
+    elif key in ('signal__belt','signal__lap'):
+        u=unit(sub(q[1],q[0]))
+        v=unit(cross(u,n))
+        fit=True
+    elif key.startswith(('rd_watch','id_abstract','signal__')):
         fit=True
     elif key in ('ms_final','ms_express','egg_cover','ms_carton'):
         fit=True

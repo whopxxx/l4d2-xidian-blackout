@@ -23,7 +23,7 @@ from srctools.vpk import VPK
 
 ROOT = Path(__file__).resolve().parents[1]
 WORK = ROOT / 'build'
-OUT = WORK / 'release110'
+OUT = WORK / 'release120'
 CARDS = ROOT / 'src' / 'xdu' / 'cards'
 
 
@@ -43,7 +43,7 @@ def ensure(test, message):
 
 def verify(target):
     """Check the file a player will install, including scripts and NAV pairing."""
-    from xdu import chapters, missions, release
+    from xdu import chapters, missions, release, map_help, flight_medic
     path = target / 'xd_signal.vpk'
     d = json.loads((target / 'verification.json').read_text('utf8'))
     ensure(d['version'] == missions.VERSION, 'unexpected version')
@@ -64,6 +64,14 @@ def verify(target):
     # surface and independent indoor probes. Check the packed files, too.
     from io import BytesIO
     from srctools.vtf import VTF, VTFFlags
+    for name, data in flight_medic.parts():
+        ensure(name in files and vpk[name].read() == data, 'rescue officer asset ' + name)
+    legend = 'materials/' + map_help.KEY
+    stencil = VTF.read(BytesIO(vpk[legend+'.vtf'].read()))
+    flags = VTFFlags.EIGHTBITALPHA | VTFFlags.CLAMP_S | VTFFlags.CLAMP_T
+    ensure((stencil.width, stencil.height) == (1024, 128) and stencil.flags & flags == flags,
+           'key legend alpha or edge clamping')
+    ensure(map_help.KEY.encode() in vpk[legend+'.vmt'].read(), 'key legend reference')
     indoor = []
     for suffix, edge in [('',128),('_train',64)]:
         mat = 'xdu/nt_ripple' + suffix
@@ -88,6 +96,11 @@ def verify(target):
         scripts.add('scripts/vscripts/relay_' + name + '.nut')
         bsp = vpk['maps/' + name + '.bsp'].read()
         nav = vpk['maps/' + name + '.nav'].read()
+        ensure(map_help.KEY.encode() in bsp, name + ' missing key hint')
+        for suffix in (f'{ch.index:02}', 'spot', 'bearing', 'goal'):
+            chart = 'xdu/scare_chart_' + suffix
+            ensure(chart.encode()+b'\x00' in bsp and all('materials/'+chart+ext in files
+                   for ext in ('.vmt', '.vtf')), name+' missing paper layer '+suffix)
         if 2 in ch.sectors:
             for suffix in (b'',b'_train'):
                 ensure(b'xdu/nt_ripple'+suffix+bytes(1) in bsp, 'pool surface in opening chapter')

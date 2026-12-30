@@ -11,8 +11,8 @@ from random import Random
 
 def paints():
     from . import handgoods,courier
-    from .last_bus import destination_board
-    yield 'signal__707',destination_board()
+    from . import aircrew
+    yield from aircrew.paints()
     yield from handgoods.paints()
     yield from courier.inks()
     # A dormant card reader stays behind after the folder has been taken.
@@ -131,10 +131,7 @@ def install(s):
         s.ent('point_template',x+DOSE[0],y+DOSE[1],z+34,targetname='xd_courier_gift',
             Template01='xd_courier_dose',spawnflags=2)
     if s.chapter==15:
-        a,b=s.end
-        x,y=a+161,b-63
-        s.prop('case','models/props_fairgrounds/anvil_case_32.mdl',x,y,0,0)
-        s.box(x-16,y-16,0,x+16,y+16,32,HIDE,structural=True)
-        plush(s,(x,y,32),True)
+        from . import aircrew
+        aircrew.install(s)
     s.group,s.tier=old
 

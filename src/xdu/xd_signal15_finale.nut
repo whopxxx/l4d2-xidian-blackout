@@ -6,10 +6,10 @@ DirectorOptions <- {
     A_CustomFinaleValue1 = "xd_signal15_field"
     ProhibitBosses = true
     EscapeSpawnTanks = false
-    TankLimit = 1
+    TankLimit = 2
     MaxSpecials = 0
-    CommonLimit = 16
-    HordeEscapeCommonLimit = 8
+    CommonLimit = 36
+    HordeEscapeCommonLimit = 20
     MobSpawnSize = 0
     MobMaxPending = 0
 }

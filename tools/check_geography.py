@@ -323,7 +323,7 @@ def pack(obj):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--output',type=Path,default=BUILD/'release110')
+    p.add_argument('--output',type=Path,default=BUILD/'release120')
     p.add_argument('--build',type=Path,default=BUILD)
     p.add_argument('--audit-only',action='store_true')
     args=p.parse_args()

@@ -12,7 +12,7 @@ from source import HIDE
 import check_flow as f
 
 cli=argparse.ArgumentParser(description=__doc__)
-cli.add_argument('dir',nargs='?',type=Path,default=Path('build/release110'))
+cli.add_argument('dir',nargs='?',type=Path,default=Path('build/release120'))
 release=cli.parse_args().dir
 def scene(i):
  return pickle.loads(Path(f'build/trial94/xd_signal{i}.pkl').read_bytes())

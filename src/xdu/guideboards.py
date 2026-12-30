@@ -6,6 +6,12 @@ from source import HIDE,normal
 from . import signchart,visit,errands
 
 
+# A page in front of the predicted camera, including both of its far
+# corners, fits inside a standing player's 16 HU horizontal clearance.
+# Keep the same angular size, UVs and relative depths for every layer.
+PAPER_SCALE=5/16
+
+
 def paints():
     # An empty centre leaves room numbers and switches readable under the mark.
     im=Image.new('RGBA',(128,128))
@@ -128,6 +134,12 @@ def install(s,base,frame):
                 o=errands.mobile(s,f'xd_fold{slot}_{i}',(x,y,76),(1,1,1),_handheld=True)
                 o.mats[0]='xdu/scare_chart_can'
     s.group,s.tier=old
+    # Build the local brush models at sub-unit precision. Scene.box
+    # snaps authored world geometry to whole HU, so shrink after snapping.
+    for o in s.boxes:
+        if not o.owner or not o.owner.get('_handheld'):continue
+        origin=tuple(map(float,o.owner['origin'].split()))
+        o.b=tuple(origin[i%3]+(u-origin[i%3])*PAPER_SCALE for i,u in enumerate(o.b))
     images={'xdu/'+key:image,**tabs}
     if s.chapter==1:images['xdu/scare_eastmap']=signchart.paint(sheet,base,frame,outdoor=True)[0]
     return images

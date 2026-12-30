@@ -1,4 +1,4 @@
-"""Low-load, read-only interaction tests for the compiled 0.9 campaign.
+"""Low-load, read-only interaction tests for the compiled campaign.
 
 Run python -B src/xdu/action_check.py. Reads the BSP, NAV and staged NUT
 files directly. Does not open a game process, use Python pickles or rebuild.
@@ -683,6 +683,7 @@ def test_timer(c):
 def test_shuttle(c):
     # Read the compiled I/O timeline. A later cut must not leave a previous
     # player's view controller enabled, even if the helicopter model fails.
+    from xdu import last_bus
     relay=c.one('xd_last_bus')
     assert relay['classname']=='logic_relay'
     def time_of(name,verb):
@@ -692,29 +693,66 @@ def test_shuttle(c):
         return times[0]
     assert c.script.count('EntFire("xd_last_bus","Trigger")')==1
     end=0
-    for i in range(4):
+    clearance=[tuple(q+(-6 if j<3 else 6) for j,q in enumerate(box)) for box in c.world]
+    for i in range(len(last_bus.SHOTS)):
         tag='aircam'+str(i)
         cam=c.one('xd_'+tag)
         dest=c.one(cam['target_entity'])
         assert cam['classname']==dest['classname']=='point_viewcontrol_multiplayer'
         assert math.dist(cam['p'],dest['p'])>20
+        # A swept lens, not just the two endpoints. The pickup gate
+        # has a pole close to the dolly's path at the end of shot one.
+        assert line_clear(clearance,cam['p'],dest['p']),('camera obstruction',tag)
         start=time_of(tag,'Enable')
         assert end<=start<end+.04 and start<time_of(tag,'StartMovement')<start+.1
         end=time_of(tag,'Disable')
         landed=start+float(cam['interp_time'])
-        if i<3:assert abs(landed-end)<.05
+        if i+1<len(last_bus.SHOTS):assert abs(landed-end)<.05
     fade=float(re.search(r'^busFade <- ([\d.]+)',c.script,re.M)[1])
     stats=float(re.search(r'^busStats <- ([\d.]+)',c.script,re.M)[1])
     cut=float(re.search(r'^busCut <- ([\d.]+)',c.script,re.M)[1])
-    assert abs(cut-time_of('aircam1','Enable'))<.04 and cut<time_of('winch','Open')
+    assert abs(cut-time_of('aircam2','Enable'))<.04
     assert fade<stats<landed<end and end-stats>=4
     assert abs(landed-fade-float(c.one('xd_black')['duration']))<.05
-    assert time_of('winch','Open')<time_of('flight','Open')<fade
-    assert c.one('xd_winch')['parentname']=='xd_flight'
-    for part in ('pilot','shuttle_supplyhumvee','shuttle_glass'):
-        ent=c.one('xd_'+part)
-        assert ent['parentname']=='xd_winch' and ent['solid']=='0'
+    assert 'xd_sling' not in c.names and 'xd_winch' not in c.names
+    assert not any(k.startswith('xd_shuttle_') for k in c.names)
+    assert 'AirLift()' in c.script and 'pilot.SetLocalOrigin' in c.script
+    assert c.one('xd_pilot')['solid']=='0' and c.one('xd_pilot')['DefaultAnim']=='hover'
+    assert c.one('xd_search')['parentname']=='xd_pilot'
+    from xdu import flight_medic
+    pilot=c.one('xd_pilot')
+    assert vec(pilot['angles'])==(0,0,0)
+    medic=c.one('xd_medic')
+    assert medic['model']==flight_medic.MODEL+'.mdl' and medic['parentname']=='xd_pilot'
+    assert medic['StartDisabled']=='1' and medic['solid']=='0' and medic['DefaultAnim']=='brace'
+    assert medic['p']==last_bus.offset(pilot['p'],flight_medic.BOOT)
+    assert time_of('medic','Enable')<time_of('medic','SetAnimation')<time_of('aircam1','Enable')
+    assert has(relay,'OnTrigger','xd_medic','SetAnimation','signal')
+    assert abs(time_of('medic','Disable')-landed)<.05
+    for name in ('xd_blue_edge','xd_gold_edge','xd_door','xd_windshield'):
+        lamp=c.one(name)
+        assert lamp['parentname']=='xd_pilot' and not int(lamp['spawnflags'])&2
+    assert time_of('moon','Enable')<time_of('aircam5','Enable')<landed<time_of('moon','Disable')<=end
+    assert c.one('xd_moon')['StartDisabled']=='1'
     assert time_of('rotor','PlaySound')<time_of('rotor','StopSound')<=end
+    for i in range(2):
+        jet=c.one(f'xd_jet{i}')
+        assert jet['parentname']==f'xd_escort{i}' and jet['solid']=='0'
+        assert time_of(f'jet{i}','Enable')<time_of(f'escort{i}','Open')<time_of(f'jet{i}','Disable')
+    # Passenger and seat share a pivot and a single cut. Neither is
+    # visible on the ground, nor through the exterior aircraft.
+    seat=c.one('xd_cabin_0')
+    toy=c.one('xd_plush')
+    assert toy['p']==seat['p'] and toy['p'][2]>300
+    # The keepsake hangs from the panel, to the right of the passenger.
+    assert c.one('xd_patch')['p']==last_bus.offset(seat['p'],(23,9,19))
+    for name in ('plush','stitch*','cabin_*'):
+        assert time_of(name,'Enable')<time_of('aircam2','Enable')<time_of('aircam2','Disable')<time_of(name,'Disable')
+    assert all(e['StartDisabled']=='1' for e in c.ents if e.get('targetname','').startswith(('xd_cabin_','xd_plush','xd_stitch')))
+    for i,(t,_) in enumerate(last_bus.RIPPLE):
+        flash=c.one('xd_flash'+str(i))
+        assert flash['classname']=='info_particle_system' and not int(flash['start_active'])
+        assert time_of('flash'+str(i),'Start')==t<fade
 
 
 def test_finale(c):
